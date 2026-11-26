@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Augustus Configs</title>
+  <meta name="description" content="Decrypted, unprotected Augustus configs, grouped by server and anticheat.">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="window" aria-labelledby="app-title">
+    <header class="titlebar">
+      <img class="logo" src="assets/logo.png" alt="" width="34" height="40">
+      <div class="titles">
+        <h1 id="app-title">Augustus</h1>
+        <span class="subtitle">Configs</span>
+      </div>
+      <nav class="tabs" aria-label="Pages">
+        <a href="index.html">Decrypt</a>
+        <a href="configs.html" aria-current="page">Configs</a>
+      </nav>
+      <span class="badge" title="Every config here is plain JSON with Config_Editable set to true">
+        <span class="dot"></span>Decrypted · editable
+      </span>
+    </header>
+
+    <div class="body">
+      <aside class="sidebar" aria-label="Categories">
+        <nav class="cat-nav" id="cat-nav"></nav>
+
+        <div class="install">
+          <div class="install-title">Install</div>
+          <p>Put the file in <code>augustus/configs/</code> inside your game folder, then use <b>Load</b> in the ClickGUI config tab. The file name becomes the config name.</p>
+        </div>
+      </aside>
+
+      <section class="content" id="content">
+        <div class="list-head">
+          <div>
+            <h2 id="list-title">All configs</h2>
+            <p class="list-sub" id="list-sub"></p>
+          </div>
+        </div>
+        <div id="list"></div>
+      </section>
+    </div>
+
+    <footer class="statusbar">
+      Every config here is decrypted to plain JSON with <code>Config_Editable</code> set to <code>"true"</code>, so it loads in any Augustus build and its settings can be changed. Downloads are static files; nothing is uploaded.
+    </footer>
+  </main>
+
+  <script src="configs/manifest.js"></script>
+  <script src="configs.js"></script>
+</body>
+</html>

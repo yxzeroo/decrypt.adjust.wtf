@@ -1,0 +1,8 @@
+# Keep LF everywhere (overrides core.autocrlf on Windows checkouts)
+* text=auto eol=lf
+
+# Config files must stay byte-exact (sha256 is recorded in configs/manifest.js)
+configs/**/*.json -text
+
+*.png binary
+*.ttf binary

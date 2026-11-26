@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Augustus Config Decrypt</title>
+  <meta name="description" content="Decrypt and unprotect Augustus client configs. Runs entirely in your browser.">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="window" aria-labelledby="app-title">
+    <header class="titlebar">
+      <img class="logo" src="assets/logo.png" alt="" width="34" height="40">
+      <div class="titles">
+        <h1 id="app-title">Augustus</h1>
+        <span class="subtitle">Config Decrypt</span>
+      </div>
+      <nav class="tabs" aria-label="Pages">
+        <a href="index.html" aria-current="page">Decrypt</a>
+        <a href="configs.html">Configs</a>
+      </nav>
+      <span class="badge" title="No server — your file never leaves this tab">
+        <span class="dot"></span>Offline · client-side
+      </span>
+    </header>
+
+    <div class="body">
+      <aside class="sidebar" aria-label="Options">
+        <div class="category">Config</div>
+
+        <div class="module locked" aria-disabled="true" title="Always on">
+          <span class="module-name on">Decrypt</span>
+          <span class="module-meta">always</span>
+        </div>
+
+        <button type="button" class="module" id="unprotect-toggle" role="switch" aria-checked="false">
+          <span class="module-name">Unprotect</span>
+          <span class="switch" aria-hidden="true"><span class="knob"></span></span>
+        </button>
+        <p class="module-desc">
+          Sets <code>Config_Editable</code> to <code>"true"</code> so the ClickGUI shows the config's settings and lets you Save/Create.
+        </p>
+
+        <button type="button" class="module" id="author-toggle" role="switch" aria-checked="false">
+          <span class="module-name">Spoof Author</span>
+          <span class="switch" aria-hidden="true"><span class="knob"></span></span>
+        </button>
+        <div class="setting" id="author-setting" hidden>
+          <label for="author-input">Author</label>
+          <input id="author-input" type="text" maxlength="48" spellcheck="false" autocomplete="off" placeholder="name">
+        </div>
+        <p class="module-desc">
+          Replaces <code>Config_Author</code>, the name shown in the config list as "Updated … by <i>author</i>". The client only lets a protected config's author share it.
+        </p>
+
+        <details class="advanced">
+          <summary>Advanced</summary>
+          <label for="key-input">Custom AES key</label>
+          <input id="key-input" type="text" spellcheck="false" autocomplete="off"
+                 placeholder="built-in key">
+          <p class="hint">Hex, base64 or a Java byte array. Leave empty to use the client's built-in key.</p>
+        </details>
+      </aside>
+
+      <section class="content">
+        <label class="dropzone" id="dropzone" for="file-input">
+          <input id="file-input" type="file" accept=".json,application/json,application/octet-stream">
+          <svg class="drop-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0-12 4.5 4.5M12 3 7.5 7.5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="drop-title" id="drop-title">Drop a config <code>.json</code> here</span>
+          <span class="drop-sub" id="drop-sub">or click to browse — encrypted or plain</span>
+        </label>
+
+        <div class="error" id="error" role="alert" hidden></div>
+
+        <div class="result" id="result" hidden>
+          <div class="result-grid">
+            <dl class="info" id="info"></dl>
+            <div class="arraylist-wrap">
+              <div class="arraylist-label">Enabled modules</div>
+              <ul class="arraylist" id="arraylist"></ul>
+            </div>
+          </div>
+
+          <div class="actions">
+            <a class="btn primary" id="download" href="#" download>Download</a>
+            <button type="button" class="btn" id="copy">Copy JSON</button>
+            <span class="out-name" id="out-name"></span>
+          </div>
+
+          <div class="preview-head">
+            <span>Preview</span>
+            <span class="preview-note" id="preview-note"></span>
+          </div>
+          <pre class="preview" id="preview"></pre>
+        </div>
+      </section>
+    </div>
+
+    <footer class="statusbar">
+      Everything runs in this browser tab. Nothing is uploaded. Encrypted configs are AES-256-ECB with the client's built-in key; the client also loads plain JSON configs, so the decrypted file works as-is.
+    </footer>
+  </main>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="aes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
