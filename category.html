@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Augustus Category Decrypt</title>
+  <meta name="description" content="Decrypt Augustus category, module and setting exports (Name_…_ clipboard strings). Runs entirely in your browser.">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="window" aria-labelledby="app-title">
+    <header class="titlebar">
+      <img class="logo" src="assets/logo.png" alt="" width="34" height="40">
+      <div class="titles">
+        <h1 id="app-title">Augustus</h1>
+        <span class="subtitle">Category Decrypt</span>
+      </div>
+      <nav class="tabs" aria-label="Pages">
+        <a href="index.html">Decrypt</a>
+        <a href="category.html" aria-current="page">Category</a>
+        <a href="configs.html">Configs</a>
+      </nav>
+      <span class="badge" title="No server — nothing you paste leaves this tab">
+        <span class="dot"></span>Offline · client-side
+      </span>
+    </header>
+
+    <div class="body">
+      <aside class="sidebar" aria-label="Options">
+        <div class="category">Clipboard</div>
+
+        <div class="module locked" aria-disabled="true" title="Always on">
+          <span class="module-name on">Decrypt</span>
+          <span class="module-meta">always</span>
+        </div>
+
+        <button type="button" class="module" id="pretty-toggle" role="switch" aria-checked="false">
+          <span class="module-name">Pretty Print</span>
+          <span class="switch" aria-hidden="true"><span class="knob"></span></span>
+        </button>
+        <p class="module-desc">
+          Indents the output JSON. Only whitespace changes, and the client imports it either way.
+        </p>
+
+        <div class="install">
+          <div class="install-title">Import in game</div>
+          <p>Copy the JSON, then right-click the <b id="howto-name">category</b> in the ClickGUI and choose <b>Import Settings</b>. The name inside has to match, so a RENDER export only imports into RENDER.</p>
+        </div>
+
+        <details class="advanced">
+          <summary>Advanced</summary>
+          <label for="key-input">Custom AES key</label>
+          <input id="key-input" type="text" spellcheck="false" autocomplete="off"
+                 placeholder="built-in key">
+          <p class="hint">Hex, base64 or a Java byte array. Leave empty to use the client's built-in key.</p>
+        </details>
+      </aside>
+
+      <section class="content">
+        <div class="paste-box" id="paste-box">
+          <div class="paste-head">
+            <label for="paste" class="paste-label">Paste an export</label>
+            <div class="paste-actions">
+              <button type="button" class="btn small" id="from-clipboard">Paste from clipboard</button>
+              <label class="btn small" for="file-input">Open file</label>
+              <input id="file-input" type="file" accept=".txt,.json,text/plain,application/json" hidden>
+              <button type="button" class="btn small ghost" id="clear" hidden>Clear</button>
+            </div>
+          </div>
+          <textarea id="paste" spellcheck="false" autocomplete="off"
+            placeholder="Name_RENDER_rlMBAEfWDI6qLVy6qE…&#10;&#10;…or drop a .txt / .json file anywhere on this page"></textarea>
+          <div class="paste-foot" id="paste-foot">Category, module and setting-group exports. Line breaks in the paste are fine.</div>
+        </div>
+
+        <div class="error" id="error" role="alert" hidden></div>
+
+        <div class="result" id="result" hidden>
+          <div class="result-grid">
+            <dl class="info" id="info"></dl>
+            <div class="arraylist-wrap">
+              <div class="arraylist-label" id="arraylist-label">Enabled modules</div>
+              <ul class="arraylist" id="arraylist"></ul>
+            </div>
+          </div>
+
+          <div class="actions">
+            <a class="btn primary" id="download" href="#" download>Download JSON</a>
+            <button type="button" class="btn" id="copy">Copy JSON</button>
+            <span class="out-name" id="out-name"></span>
+          </div>
+
+          <div class="preview-head">
+            <span>Preview</span>
+            <span class="preview-note" id="preview-note"></span>
+          </div>
+          <pre class="preview" id="preview"></pre>
+        </div>
+      </section>
+    </div>
+
+    <footer class="statusbar">
+      Everything runs in this browser tab. Nothing is uploaded. Exports are <code>Name_&lt;name&gt;_</code> + Base64 of the <code>AE 53 01 00</code> magic + AES-256-CBC (zero IV) with the client's built-in key. The client's import also accepts the decrypted JSON directly.
+    </footer>
+  </main>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="aes.js"></script>
+  <script src="ui.js"></script>
+  <script src="category.js"></script>
+</body>
+</html>

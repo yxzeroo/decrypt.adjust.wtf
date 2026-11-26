@@ -2,6 +2,7 @@
   "use strict";
 
   const C = window.AugustusCrypto;
+  const { esc, fmtBytes, highlight, toast, copyText, onFileDrop } = window.AugustusUI;
   const $ = (id) => document.getElementById(id);
 
   const els = {
@@ -10,7 +11,7 @@
     key: $("key-input"),
     error: $("error"), result: $("result"), info: $("info"), arraylist: $("arraylist"),
     download: $("download"), copy: $("copy"), outName: $("out-name"),
-    preview: $("preview"), previewNote: $("preview-note"), toasts: $("toasts"),
+    preview: $("preview"), previewNote: $("preview-note"),
   };
 
   const PREVIEW_LINES = 200;
@@ -113,7 +114,13 @@
   // ---- pipeline -------------------------------------------------------------
   function decode() {
     const t0 = performance.now();
-    const { encrypted, plain } = C.decodeConfigBytes(state.file.bytes, state.key || undefined);
+    const b = state.file.bytes;
+    if (b.length > 5 && String.fromCharCode(b[0], b[1], b[2], b[3], b[4]) === "Name_") {
+      const err = new Error("This is a category/module clipboard export, not a config file.");
+      err.html = 'This is a category/module clipboard export (<code>Name_…</code>), not a config file. Use the <a href="category.html">Category decrypter</a>.';
+      throw err;
+    }
+    const { encrypted, plain } = C.decodeConfigBytes(b, state.key || undefined);
     const text = new TextDecoder("utf-8").decode(plain);
     let obj;
     try {
@@ -154,7 +161,7 @@
       state.decoded = null;
       state.output = null;
       els.result.hidden = true;
-      showError(e.message);
+      showError(e.message, e.html);
       toast("Configsystem", "Failed to decrypt config: <em>" + esc(state.file.name) + "</em>", true);
       return;
     }
@@ -246,42 +253,12 @@
     els.result.hidden = false;
   }
 
-  function highlight(line) {
-    const re = /("(?:[^"\\]|\\.)*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-    let out = "", last = 0, m;
-    while ((m = re.exec(line))) {
-      out += esc(line.slice(last, m.index));
-      if (m[1]) out += m[2] ? '<span class="k">' + esc(m[1]) + "</span>" + m[2] : '<span class="s">' + esc(m[1]) + "</span>";
-      else if (m[3]) out += '<span class="b">' + m[3] + "</span>";
-      else out += '<span class="n">' + m[4] + "</span>";
-      last = re.lastIndex;
-    }
-    return out + esc(line.slice(last));
-  }
-
   // ---- ui helpers -------------------------------------------------------------
-  function esc(s) {
-    return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function showError(msg, html) {
+    if (html) els.error.innerHTML = html; else els.error.textContent = msg;
+    els.error.hidden = false;
   }
-  function fmtBytes(n) {
-    if (n < 1024) return n + " B";
-    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
-    return (n / 1024 / 1024).toFixed(2) + " MB";
-  }
-  function showError(msg) { els.error.textContent = msg; els.error.hidden = false; }
   function hideError() { els.error.hidden = true; }
-
-  // Augustus "Configsystem" notification look-alike
-  function toast(title, html, isError) {
-    const ms = 3200;
-    const t = document.createElement("div");
-    t.className = "toast" + (isError ? " error" : "");
-    t.innerHTML = '<div class="toast-body"><div class="toast-title">' + esc(title) + '</div><div class="toast-msg">' + html +
-      '</div></div><div class="toast-bar" style="animation-duration:' + ms + 'ms"></div>';
-    els.toasts.appendChild(t);
-    while (els.toasts.children.length > 4) els.toasts.firstChild.remove();
-    setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 250); }, ms);
-  }
 
   function syncToggles() {
     els.unprotect.setAttribute("aria-checked", state.unprotect ? "true" : "false");
@@ -307,17 +284,7 @@
 
   els.file.addEventListener("change", () => { loadFile(els.file.files[0]); els.file.value = ""; });
 
-  let dragDepth = 0;
-  document.addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; els.drop.classList.add("drag"); });
-  document.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; els.drop.classList.remove("drag"); } });
-  document.addEventListener("dragover", (e) => e.preventDefault());
-  document.addEventListener("drop", (e) => {
-    e.preventDefault();
-    dragDepth = 0;
-    els.drop.classList.remove("drag");
-    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (f) loadFile(f);
-  });
+  onFileDrop(loadFile, els.drop);
 
   els.unprotect.addEventListener("click", () => {
     state.unprotect = !state.unprotect;
@@ -356,17 +323,7 @@
 
   els.copy.addEventListener("click", async () => {
     if (!state.output) return;
-    try {
-      await navigator.clipboard.writeText(state.output.text);
-    } catch (e) {
-      const ta = document.createElement("textarea");
-      ta.value = state.output.text;
-      ta.style.position = "fixed"; ta.style.opacity = "0";
-      document.body.appendChild(ta); ta.select();
-      const ok = document.execCommand("copy");
-      ta.remove();
-      if (!ok) { toast("Configsystem", "Copy failed — use Download instead", true); return; }
-    }
+    if (!(await copyText(state.output.text))) { toast("Configsystem", "Copy failed — use Download instead", true); return; }
     toast("Configsystem", "Copied <em>" + fmtBytes(state.output.text.length) + "</em> of JSON");
   });
 

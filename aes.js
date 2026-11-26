@@ -83,10 +83,10 @@
     return { dk, nr };
   }
 
-  // ---- AES/ECB/PKCS5Padding decrypt ------------------------------------------
-  function aesEcbDecrypt(data, key) {
+  // ---- raw AES block decryption (no mode, no padding) ------------------------
+  function decryptBlocks(data, key) {
     if (data.length === 0 || data.length % 16 !== 0) {
-      throw new Error("Ciphertext length is not a multiple of 16 — file is truncated or not an Augustus config");
+      throw new Error("Ciphertext length is not a multiple of 16 — data is truncated or not from Augustus");
     }
     const { dk, nr } = expandDecryptKey(key);
     const out = new Uint8Array(data.length);
@@ -117,12 +117,29 @@
       out[off + 8] = o2 >>> 24; out[off + 9] = o2 >>> 16; out[off + 10] = o2 >>> 8; out[off + 11] = o2;
       out[off + 12] = o3 >>> 24; out[off + 13] = o3 >>> 16; out[off + 14] = o3 >>> 8; out[off + 15] = o3;
     }
+    return out;
+  }
 
+  function pkcs5Unpad(out) {
     const pad = out[out.length - 1];
     let ok = pad >= 1 && pad <= 16;
     for (let i = out.length - pad; ok && i < out.length; i++) if (out[i] !== pad) ok = false;
-    if (!ok) throw new Error("Bad padding — wrong key (this config may use a different server key)");
+    if (!ok) throw new Error("Bad padding — wrong key (this data may use a different server key)");
     return out.subarray(0, out.length - pad);
+  }
+
+  // AES/ECB/PKCS5Padding — .json config files (ConfigAesCipher)
+  function aesEcbDecrypt(data, key) {
+    return pkcs5Unpad(decryptBlocks(data, key));
+  }
+
+  // AES/CBC/PKCS5Padding — clipboard exports (PaddedAesCipher, all-zero IV)
+  function aesCbcDecrypt(data, key, iv) {
+    const out = decryptBlocks(data, key);
+    const prev = iv || new Uint8Array(16);
+    for (let i = 0; i < 16; i++) out[i] ^= prev[i];
+    for (let i = 16; i < out.length; i++) out[i] ^= data[i - 16];
+    return pkcs5Unpad(out);
   }
 
   // ---- Augustus container ---------------------------------------------------
@@ -144,6 +161,46 @@
   function decodeConfigBytes(bytes, key) {
     if (!hasMagic(bytes)) return { encrypted: false, plain: bytes };
     return { encrypted: true, plain: aesEcbDecrypt(bytes.subarray(MAGIC.length), key || DEFAULT_KEY) };
+  }
+
+  // ---- clipboard exports (net.augustus.config.ClipboardConfigCodec) ----------
+  // Category / module / setting-group exports look like
+  //   Name_<NAME>_<base64( AE 53 01 00 || AES-CBC(json) )>
+  // The client also accepts the bare JSON (or bare base64-less bytes) on import.
+  const CATEGORIES = ["COMBAT", "LEGIT", "LATENCY", "MOVEMENT", "PLAYER", "RENDER", "WORLD", "MISC", "FUN"];
+
+  function base64ToBytes(s) {
+    let t = s.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(t)) throw new Error("Payload after the name isn't valid Base64");
+    t = t.replace(/=+$/, "");
+    if (t.length % 4 === 1) throw new Error("Base64 payload is truncated");
+    t += "===".slice((t.length + 3) % 4);
+    const bin = atob(t);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  /**
+   * Mirrors ClipboardConfigCodec.decodePayload().
+   * Returns { name: string|null, wrapped: bool, encrypted: bool, plain: Uint8Array }
+   */
+  function decodeClipboardText(text, key) {
+    let s = String(text).replace(/^﻿/, "").trim();
+    let name = null, bytes;
+    if (s.startsWith("Name_")) {
+      // The client takes everything after the 2nd underscore. Base64 never
+      // contains "_", so the payload is after the LAST underscore — same result
+      // for normal names, and still works if a name contains an underscore.
+      const cut = s.lastIndexOf("_");
+      if (cut <= 4) throw new Error('Missing payload after "Name_<name>_"');
+      name = s.slice(5, cut);
+      bytes = base64ToBytes(s.slice(cut + 1));
+    } else {
+      bytes = new TextEncoder().encode(s);
+    }
+    if (!hasMagic(bytes)) return { name, wrapped: name !== null, encrypted: false, plain: bytes };
+    return { name, wrapped: name !== null, encrypted: true, plain: aesCbcDecrypt(bytes.subarray(MAGIC.length), key || DEFAULT_KEY) };
   }
 
   /** Accepts hex ("72e55f…"), base64, or a Java byte array ("114, -27, 95, …"). */
@@ -172,7 +229,7 @@
     return bytes;
   }
 
-  const api = { aesEcbDecrypt, decodeConfigBytes, hasMagic, parseKey, DEFAULT_KEY, MAGIC };
+  const api = { aesEcbDecrypt, aesCbcDecrypt, decodeConfigBytes, decodeClipboardText, hasMagic, parseKey, DEFAULT_KEY, MAGIC, CATEGORIES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AugustusCrypto = api;
 })(typeof window !== "undefined" ? window : globalThis);

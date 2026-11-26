@@ -304,6 +304,33 @@ code { font-family: var(--mono); font-size: .92em; color: var(--text-strong); }
   background: rgba(0, 0, 0, .35); color: var(--accent); border-right: 2px solid var(--accent);
 }
 
+/* ---- category (clipboard) page ------------------------------------------- */
+.paste-box {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px; border-radius: var(--radius);
+  border: 2px dashed #3d3d3d; background: rgba(0, 0, 0, .12);
+  transition: border-color .15s, background .15s;
+}
+.paste-box.drag, .paste-box:focus-within { border-color: var(--accent); }
+.paste-box.drag { background: rgba(41, 146, 222, .07); }
+.paste-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.paste-label { font-size: 15px; color: var(--text-strong); }
+.paste-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn.ghost { background: transparent; color: var(--text-dim); }
+.btn.ghost:hover { background: rgba(255, 255, 255, .05); color: var(--text-strong); }
+#paste {
+  width: 100%; min-height: 150px; resize: vertical;
+  padding: 10px 12px; border-radius: 6px; border: 1px solid #333;
+  background: #1b1b1b; color: var(--text); font: 12.5px/1.5 var(--mono);
+  word-break: break-all;
+}
+#paste:focus { outline: none; border-color: #3d3d3d; }
+#paste::placeholder { color: #5f6266; }
+.paste-foot { font-family: var(--mono); font-size: 12px; color: var(--text-dim); overflow-wrap: anywhere; }
+.install + .advanced { margin-top: 0; }
+.error a { color: #ffb3b3; }
+.error code { color: inherit; }
+
 /* ---- small screens ------------------------------------------------------- */
 @media (max-width: 760px) {
   body { padding: 16px; }
